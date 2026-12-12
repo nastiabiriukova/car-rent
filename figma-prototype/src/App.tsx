@@ -381,6 +381,7 @@ const steps = [
   { id: 4, label: "Extras", pages: [4] },
   { id: 5, label: "Details", pages: [5, 6] },
 ];
+const isV2 = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("v2");
 const times = ["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"];
 const shortDate = (value: string) =>
   value
@@ -945,6 +946,244 @@ export default function App() {
       document.body.style.overflow = prev;
     };
   }, [editSearch]);
+  const addDays = (iso: string, n: number) =>
+    new Date(Date.parse(`${iso}T12:00:00`) + n * 864e5).toISOString().slice(0, 10);
+  const searchReady = !!pickup && !!endDate && endDate > startDate;
+
+  const renderSearchV2 = (overlay = false) => (
+    <section className={`step-section v2-search ${overlay ? "in-overlay" : ""}`}>
+      <h1 className="v2-title">Where and when do you need a car?</h1>
+
+      <div
+        className="v2-ticket-wrap"
+        ref={searchWrapRef}
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && activeDate) {
+            event.preventDefault();
+            document.getElementById(activeDate === "end" ? "return-date-field" : "collection-date-field")?.focus();
+            setActiveDate(null);
+          }
+        }}
+      >
+        <div className="v2-ticket">
+          <div className="v2-stop">
+            <LocationSelect
+              label="Pick-up"
+              value={pickup}
+              onChange={(v) => {
+                setPickup(v);
+                if (!differentReturn) setReturnLocation(v);
+              }}
+            />
+            <button
+              id="collection-date-field"
+              type="button"
+              className={`v2-when ${activeDate === "start" || activeDate === "time" ? "active" : ""}`}
+              aria-expanded={activeDate === "start"}
+              aria-controls="booking-calendar"
+              onClick={() => setActiveDate(activeDate === "start" ? null : "start")}
+            >
+              {shortDate(startDate)} <span>{pickupTime}</span>
+            </button>
+          </div>
+
+          <div className="v2-road" aria-hidden="true">
+            <i className="v2-dot" />
+            <span className="v2-line" />
+            <b className="v2-days" key={endDate ? days : "none"}>
+              {endDate ? `${days} ${days === 1 ? "day" : "days"}` : "Pick a return date"}
+            </b>
+            <span className="v2-line" />
+            <i className="v2-dot" />
+          </div>
+
+          <div className="v2-stop v2-stop-end">
+            <LocationSelect
+              label="Return"
+              value={returnLocation}
+              onChange={(v) => {
+                setReturnLocation(v);
+                setDifferentReturn(v !== pickup);
+              }}
+            />
+            <button
+              id="return-date-field"
+              type="button"
+              className={`v2-when ${activeDate === "end" ? "active" : ""}`}
+              aria-expanded={activeDate === "end"}
+              aria-controls="booking-calendar"
+              onClick={() => setActiveDate(activeDate === "end" ? null : "end")}
+            >
+              {endDate ? (
+                <>
+                  {shortDate(endDate)} <span>{returnTime}</span>
+                </>
+              ) : (
+                "Add date"
+              )}
+            </button>
+          </div>
+
+          <div className="v2-bar">
+            <div className="v2-lengths" role="group" aria-label="Trip length">
+              {([
+                [3, "3 days"],
+                [7, "1 week"],
+                [14, "2 weeks"],
+              ] as const).map(([n, label]) => (
+                <button
+                  type="button"
+                  key={n}
+                  aria-pressed={!!endDate && days === n}
+                  onClick={() => {
+                    setEndDate(addDays(startDate, n));
+                    setActiveDate(null);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <label className="v2-age">
+              <input
+                type="checkbox"
+                checked={age !== "18–24"}
+                onChange={(e) => setAge(e.target.checked ? "25–29" : "18–24")}
+              />
+              <span className="v2-box" aria-hidden="true">
+                <Icon name="check" size={14} />
+              </span>
+              Driver is 25 or older
+            </label>
+            <button
+              id="search-go"
+              className="v2-go"
+              disabled={!searchReady}
+              onClick={() => (overlay ? setEditSearch(false) : go(3))}
+            >
+              {overlay ? "Update search" : `Show ${vehicles.length} cars`} <Icon name="arrow" />
+            </button>
+          </div>
+        </div>
+
+        {renderDatePanel()}
+      </div>
+
+      <div className="v2-foot">
+        <p className="v2-note" aria-live="polite">
+          {age === "18–24" ? (
+            "A young driver fee may apply. You'll see it with each car."
+          ) : (
+            <>
+              <Icon name="check" size={16} /> Free cancellation up to 48 hours before pick-up
+            </>
+          )}
+        </p>
+        <div className="promo-area">
+          {!promoOpen && !promoApplied && (
+            <button type="button" className="text-button" onClick={() => setPromoOpen(true)}>
+              Add promo code
+            </button>
+          )}
+          {promoOpen && !promoApplied && (
+            <div className="promo-input">
+              <input autoFocus value={promo} onChange={(e) => setPromo(e.target.value)} placeholder="Promo code" aria-label="Promo code" />
+              <button type="button" onClick={() => promo && setPromoApplied(true)}>
+                Apply
+              </button>
+            </div>
+          )}
+          {promoApplied && (
+            <div className="promo-success">
+              <Icon name="check" size={16} />
+              <span>
+                <strong>{promo.toUpperCase()}</strong> applied
+              </span>
+              <button
+                type="button"
+                aria-label="Remove promo"
+                onClick={() => {
+                  setPromoApplied(false);
+                  setPromo("");
+                  setPromoOpen(false);
+                }}
+              >
+                <Icon name="close" size={15} />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+
+  const renderDatePanel = () => (
+    <>
+            {activeDate && (
+              <div id="booking-calendar" role="region" aria-label={activeDate === "time" ? "Choose times" : "Choose rental dates"} className="sb-panel" style={panelBox ?? undefined}>
+                <div className="sb-panel-head">
+                  <p aria-live="polite">
+                    {activeDate === "start"
+                      ? "Choose your pick-up date"
+                      : activeDate === "end"
+                        ? "Now choose your return date"
+                        : `${shortDate(startDate)} – ${shortDate(endDate)} · ${days} days. Now choose your times`}
+                  </p>
+                  <button
+                    type="button"
+                    aria-label="Close"
+                    className="sb-close"
+                    onClick={() => {
+                      document.getElementById("collection-date-field")?.focus();
+                      setActiveDate(null);
+                    }}
+                  >
+                    <Icon name="close" />
+                  </button>
+                </div>
+                {activeDate === "time" ? (
+                  <div className="time-pick">
+                    {([
+                      ["Pick-up time", pickupTime, setPickupTime],
+                      ["Return time", returnTime, setReturnTime],
+                    ] as const).map(([label, value, set], gi) => (
+                      <fieldset key={label}>
+                        <legend>
+                          {label} <span>{shortDate(gi === 0 ? startDate : endDate)}</span>
+                        </legend>
+                        <div className="time-grid">
+                          {times.map((t) => (
+                            <button type="button" key={t} aria-pressed={value === t} onClick={() => set(t)}>
+                              {t}
+                            </button>
+                          ))}
+                        </div>
+                      </fieldset>
+                    ))}
+                    <div className="time-actions">
+                      <button type="button" className="secondary" onClick={() => setActiveDate("start")}>
+                        Change dates
+                      </button>
+                      <button
+                        type="button"
+                        className="primary"
+                        onClick={() => {
+                          setActiveDate(null);
+                          document.getElementById("search-go")?.focus();
+                        }}
+                      >
+                        Done
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <Calendar start={startDate} end={endDate} onSelect={selectDate} />
+                )}
+              </div>
+            )}
+    </>
+  );
+
   const renderSearch = (overlay = false) => (
         <section className={`step-section search-step ${overlay ? "in-overlay" : ""}`}>
           <div className="section-title">
@@ -1015,68 +1254,7 @@ export default function App() {
               </button>
             </div>
 
-            {activeDate && (
-              <div id="booking-calendar" role="region" aria-label={activeDate === "time" ? "Choose times" : "Choose rental dates"} className="sb-panel" style={panelBox ?? undefined}>
-                <div className="sb-panel-head">
-                  <p aria-live="polite">
-                    {activeDate === "start"
-                      ? "Choose your pick-up date"
-                      : activeDate === "end"
-                        ? "Now choose your return date"
-                        : `${shortDate(startDate)} – ${shortDate(endDate)} · ${days} days. Now choose your times`}
-                  </p>
-                  <button
-                    type="button"
-                    aria-label="Close"
-                    className="sb-close"
-                    onClick={() => {
-                      document.getElementById("collection-date-field")?.focus();
-                      setActiveDate(null);
-                    }}
-                  >
-                    <Icon name="close" />
-                  </button>
-                </div>
-                {activeDate === "time" ? (
-                  <div className="time-pick">
-                    {([
-                      ["Pick-up time", pickupTime, setPickupTime],
-                      ["Return time", returnTime, setReturnTime],
-                    ] as const).map(([label, value, set], gi) => (
-                      <fieldset key={label}>
-                        <legend>
-                          {label} <span>{shortDate(gi === 0 ? startDate : endDate)}</span>
-                        </legend>
-                        <div className="time-grid">
-                          {times.map((t) => (
-                            <button type="button" key={t} aria-pressed={value === t} onClick={() => set(t)}>
-                              {t}
-                            </button>
-                          ))}
-                        </div>
-                      </fieldset>
-                    ))}
-                    <div className="time-actions">
-                      <button type="button" className="secondary" onClick={() => setActiveDate("start")}>
-                        Change dates
-                      </button>
-                      <button
-                        type="button"
-                        className="primary"
-                        onClick={() => {
-                          setActiveDate(null);
-                          document.getElementById("search-go")?.focus();
-                        }}
-                      >
-                        Done
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <Calendar start={startDate} end={endDate} onSelect={selectDate} />
-                )}
-              </div>
-            )}
+            {renderDatePanel()}
           </div>
 
           <div className="search-options">
@@ -1161,7 +1339,7 @@ export default function App() {
   );
 
   const stepContent = useMemo(() => {
-    if (step === 1) return renderSearch();
+    if (step === 1) return isV2 ? renderSearchV2() : renderSearch();
 
     if (step === 3) {
       const clearFilters = () => setFilters({ category: "All", transmission: "All", seats: "Any" });
@@ -1887,6 +2065,15 @@ export default function App() {
                     {prettyDate(startDate)} at {pickupTime}
                   </p>
                 </div>
+                {isV2 && (
+                  <div className="v2-road v2-road-confirm" aria-hidden="true">
+                    <i className="v2-dot" />
+                    <span className="v2-line" />
+                    <b className="v2-days">{days} days</b>
+                    <span className="v2-line" />
+                    <i className="v2-dot" />
+                  </div>
+                )}
                 <div>
                   <span className="route-label">Return</span>
                   <strong>{differentReturn ? returnLocation : pickup}</strong>
@@ -1959,10 +2146,27 @@ export default function App() {
   ]);
 
   return (
-    <div className="app-shell" data-theme={theme}>
+    <div className={`app-shell ${isV2 ? "v2" : ""}`} data-theme={theme}>
       {!confirmed && step !== 1 && (
         <header className="flow-bar">
           <div className="flow-inner">
+            {isV2 ? (
+              <div className="trip-summary v2-trip">
+                <span className="v2-trip-place">{pickup}</span>
+                <span className="v2-trip-road" aria-hidden="true">
+                  <i />
+                  <b>{days} days</b>
+                  <i />
+                </span>
+                <span className="v2-trip-place">{differentReturn ? returnLocation : pickup}</span>
+                <span className="v2-trip-dates">
+                  {shortDate(startDate)} – {shortDate(endDate)}
+                </span>
+                <button type="button" className="trip-change" onClick={() => setEditSearch(true)} aria-haspopup="dialog">
+                  Change
+                </button>
+              </div>
+            ) : (
             <div className="trip-summary">
               <span className="trip-item">
                 <Icon name="pin" size={16} />
@@ -1976,6 +2180,7 @@ export default function App() {
                 Change
               </button>
             </div>
+            )}
             <nav aria-label="Booking steps">
               <ol className="flow-steps">
                 {steps.map((st) => {
@@ -2014,7 +2219,7 @@ export default function App() {
             <button type="button" id="search-overlay-close" className="search-overlay-close" aria-label="Close" onClick={() => setEditSearch(false)}>
               <Icon name="close" size={22} />
             </button>
-            {renderSearch(true)}
+            {isV2 ? renderSearchV2(true) : renderSearch(true)}
           </div>
         </div>
       )}
