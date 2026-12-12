@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f6e8c'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23fff'/%3E%3C/svg%3E" />
+    <title>Booking widget prototype · sample shop</title>
+    <meta name="claude:search" content="A clickable prototype of an embeddable car hire booking widget, shown inside a sample rental shop website. Visitors search dates and a pick-up place, choose a car from drawn tiles, add cover and extras, and fill a checkout form with a live price total. Two-colour ink-on-white design with bottom sheets, a calendar and prototype controls for payment mode, language and shop colour." />
+    <style>
+      /* The HOST page: a sample shop's own website. Deliberately its own style
+         (serif, sea-teal), to show the widget sitting inside someone else's site. */
+      :root {
+        --teal: #0f6e8c;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        color: #1d2b33;
+        background: #f4f4f2;
+      }
+      /* Prototype controls: not part of the shop page. Collapsed by default so the
+         page reads like a real shop site on a phone. */
+      .proto {
+        background: #1d2b33;
+        color: #fff;
+        font: 13px/18px system-ui, sans-serif;
+      }
+      .proto summary {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 40px;
+        padding: 0 16px;
+        cursor: pointer;
+        list-style: none;
+      }
+      .proto summary::-webkit-details-marker {
+        display: none;
+      }
+      .proto summary::after {
+        content: "▾";
+        opacity: 0.7;
+      }
+      .proto[open] summary::after {
+        content: "▴";
+      }
+      .proto strong {
+        font-weight: 600;
+      }
+      .proto-body {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 16px;
+        padding: 0 16px 12px;
+      }
+      .proto label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .proto select {
+        font: inherit;
+        padding: 4px 6px;
+        border-radius: 6px;
+        border: 0;
+      }
+      .proto .note {
+        opacity: 0.75;
+      }
+      header.site {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 20px;
+        background: #fff;
+        border-bottom: 1px solid #e6e6e3;
+      }
+      .logo {
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--teal);
+        letter-spacing: -0.01em;
+      }
+      .logo small {
+        display: block;
+        font: 12px system-ui, sans-serif;
+        color: #6b7b83;
+        letter-spacing: 0;
+      }
+      nav.site a {
+        margin-left: 18px;
+        color: #1d2b33;
+        font: 15px system-ui, sans-serif;
+        text-decoration: none;
+      }
+      .hero {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 32px 20px 8px;
+      }
+      .hero h1 {
+        margin: 0 0 8px;
+        font-size: 30px;
+        line-height: 1.15;
+        max-width: 18ch;
+      }
+      .hero p {
+        margin: 0;
+        font: 16px/1.5 system-ui, sans-serif;
+        color: #4b5c64;
+        max-width: 52ch;
+      }
+      .layout {
+        display: grid;
+        gap: 24px;
+        padding: 16px 12px 60px;
+        max-width: 1120px;
+        margin: 0 auto;
+      }
+      .widget-col {
+        min-width: 0;
+      }
+
+      aside.site {
+        padding: 0 8px;
+        font: 15px/1.55 system-ui, sans-serif;
+        color: #4b5c64;
+      }
+      aside.site h2 {
+        font: 700 18px Georgia, serif;
+        color: #1d2b33;
+      }
+      body.narrow .layout {
+        grid-template-columns: minmax(0, 420px) 1fr;
+      }
+      @media (min-width: 900px) {
+        nav.site {
+          display: block;
+        }
+        .layout {
+          padding: 24px 20px 80px;
+        }
+      }
+      @media (max-width: 899px) {
+        nav.site {
+          display: none;
+        }
+        body.narrow .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+      footer {
+        padding: 24px 20px;
+        border-top: 1px solid #e6e6e3;
+        font: 13px system-ui, sans-serif;
+        color: #6b7b83;
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/index-RehuhkWJ.js"></script>
+  </head>
+  <body>
+    <details class="proto">
+      <summary><strong>Prototype controls</strong><span class="note">payment mode, language, colour, width</span></summary>
+      <div class="proto-body">
+      <label
+        >Payment mode
+        <select id="mode">
+          <option value="deposit">Deposit</option>
+          <option value="prepay">Prepay</option>
+          <option value="request">Request only</option>
+        </select>
+      </label>
+      <label
+        >Language
+        <select id="lang">
+          <option value="en">English</option>
+          <option value="es">Español</option>
+        </select>
+      </label>
+      <label
+        >Shop colour
+        <select id="ink">
+          <option value="">Coffee Bean (default)</option>
+          <option value="#0F6E8C">Sea teal (shop brand)</option>
+        </select>
+      </label>
+      <label
+        >Column
+        <select id="col">
+          <option value="wide">Main column</option>
+          <option value="narrow">Narrow (420px)</option>
+        </select>
+      </label>
+      <span class="note">Sample shop and sample prices. No card is charged.</span>
+      </div>
+    </details>
+
+    <header class="site">
+      <div class="logo">Sol Rent a Car<small>Sample shop · Alicante &amp; Murcia</small></div>
+      <nav class="site"><a href="#">Our cars</a><a href="#">Locations</a><a href="#">FAQ</a><a href="#">Contact</a></nav>
+    </header>
+
+    <section class="hero">
+      <h1>Car hire on the Costa Blanca</h1>
+      <p>Family-run since 2009. Pick up at Alicante or Murcia airport, no queues, no surprises.</p>
+    </section>
+
+    <main class="layout">
+      <div class="widget-col">
+        <!-- This is all a shop pastes into its site (plus one script tag). -->
+        <rental-booking client-id="sol-rent-a-car" lang="en" payment-mode="deposit"></rental-booking>
+      </div>
+      <aside class="site">
+        <h2>Why book direct?</h2>
+        <p>Same cars, same desk, no middleman. Questions? Call us on +34 600 000 000.</p>
+      </aside>
+    </main>
+
+    <footer>Sol Rent a Car is a sample shop for this prototype.</footer>
+
+    <script>
+      const w = document.querySelector("rental-booking");
+      const bind = (id, fn) => document.getElementById(id).addEventListener("change", (e) => fn(e.target.value));
+      bind("mode", (v) => w.setAttribute("payment-mode", v));
+      bind("lang", (v) => w.setAttribute("lang", v));
+      bind("ink", (v) => (v ? w.setAttribute("ink", v) : w.removeAttribute("ink")));
+      bind("col", (v) => document.body.classList.toggle("narrow", v === "narrow"));
+    </script>
+  </body>
+</html>
