@@ -379,17 +379,20 @@ const extrasData = [
 const steps = [
   { id: 3, label: "Car", pages: [3] },
   { id: 4, label: "Extras", pages: [4] },
-  { id: 5, label: "Details", pages: [5, 6] },
+  { id: 5, label: "Checkout", pages: [5, 6] },
 ];
+// Embedded widget: bring the widget's own top into view, never jump the host page to its top.
+const scrollToWidget = () => {
+  const el = document.querySelector(".app-shell");
+  if (!el) return;
+  const top = el.getBoundingClientRect().top;
+  if (top < 0) window.scrollTo({ top: window.scrollY + top - 16, behavior: "smooth" });
+};
 const times = ["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"];
 const shortDate = (value: string) =>
   value
     ? new Date(`${value}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })
     : "Add date";
-const months = [
-  { name: "March 2026", year: 2026, month: 2 },
-  { name: "April 2026", year: 2026, month: 3 },
-];
 
 const dateKey = (y: number, m: number, d: number) =>
   `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
@@ -411,9 +414,38 @@ function Calendar({
   end: string;
   onSelect: (d: string) => void;
 }) {
+  // Open on the month of the pick-up date (calendar starts at March 2026).
+  const startPage = start ? (Number(start.slice(0, 4)) - 2026) * 12 + Number(start.slice(5, 7)) - 3 : 0;
+  const [page, setPage] = useState(Math.min(10, Math.max(0, startPage)));
+  const shown = [0, 1].map((i) => {
+    const d = new Date(2026, 2 + page + i, 1);
+    return {
+      name: d.toLocaleDateString("en-GB", { month: "long", year: "numeric" }),
+      year: d.getFullYear(),
+      month: d.getMonth(),
+    };
+  });
   return (
     <div className="calendar-wrap">
-      {months.map((mo) => {
+      <button
+        type="button"
+        className="cal-nav cal-prev"
+        aria-label="Previous month"
+        disabled={page === 0}
+        onClick={() => setPage(page - 1)}
+      >
+        <Icon name="chevron" size={18} />
+      </button>
+      <button
+        type="button"
+        className="cal-nav cal-next"
+        aria-label="Next month"
+        disabled={page >= 10}
+        onClick={() => setPage(page + 1)}
+      >
+        <Icon name="chevron" size={18} />
+      </button>
+      {shown.map((mo) => {
         const first = new Date(mo.year, mo.month, 1).getDay();
         const offset = first === 0 ? 6 : first - 1;
         const days = new Date(mo.year, mo.month + 1, 0).getDate();
@@ -643,7 +675,7 @@ export default function App() {
   const closeDates = useRef(() => setActiveDate(null));
   const searchWrapRef = useClickOutside(activeDate !== null, closeDates.current);
   // Calendar/time panel spans exactly the two date fields on wide screens.
-  const [panelBox, setPanelBox] = useState<{ marginLeft: number; width: number } | null>(null);
+  const [panelBox, setPanelBox] = useState<{ left: number; width: number } | null>(null);
   useEffect(() => {
     if (activeDate === null) return;
     const measure = () => {
@@ -654,7 +686,12 @@ export default function App() {
       const a = dates[0].getBoundingClientRect();
       const b = dates[dates.length - 1].getBoundingClientRect();
       if (Math.abs(a.top - b.top) > 4) return setPanelBox(null);
-      setPanelBox({ marginLeft: a.left - w.left, width: b.right - a.left });
+      // Overlay starts at the pick-up date field and ends at the search button,
+      // but is never narrower than two comfortable months (720px).
+      const go = wrap.querySelector<HTMLElement>(".sb-go")?.getBoundingClientRect();
+      const right = Math.min(w.right, Math.max(b.right, go?.right ?? b.right));
+      const width = Math.min(w.width, Math.max(720, right - a.left));
+      setPanelBox({ left: Math.max(0, right - width - w.left), width });
     };
     measure();
     window.addEventListener("resize", measure);
@@ -677,11 +714,9 @@ export default function App() {
       if (e.key === "Escape") setDetailId(null);
     };
     document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
     document.getElementById("car-modal-close")?.focus();
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
     };
   }, [detailId]);
   const [vehicleId, setVehicleId] = useState("golf");
@@ -750,12 +785,12 @@ export default function App() {
     setVehicleId(vId);
     setPlanId(pId);
     setStep(4);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollToWidget();
   };
   const go = (n: number) => {
     setStep(n);
     setActiveDate(null);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollToWidget();
   };
   const updateExtra = (id: string, delta: number) =>
     setExtras((prev) => ({ ...prev, [id]: Math.max(0, (prev[id] || 0) + delta) }));
@@ -937,12 +972,9 @@ export default function App() {
       if (e.key === "Escape" && !e.defaultPrevented) setEditSearch(false);
     };
     window.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     document.getElementById("search-overlay-close")?.focus();
     return () => {
       window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
     };
   }, [editSearch]);
   const renderSearch = (overlay = false) => (
@@ -1990,7 +2022,11 @@ export default function App() {
                         disabled={!done && !current}
                         onClick={() => done && go(st.id)}
                       >
-                        <span className="flow-step-bar" aria-hidden="true" />
+                        <span
+                          className="flow-step-bar"
+                          aria-hidden="true"
+                          style={{ "--fill": `${(st.pages.filter((pg) => pg <= step).length / st.pages.length) * 100}%` } as React.CSSProperties}
+                        />
                         <span className="flow-step-label">
                           {st.label}
                         </span>
