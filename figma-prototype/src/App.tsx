@@ -106,12 +106,8 @@ const Icon = ({ name, size = 18 }: { name: IconName; size?: number }) => {
     ),
     gear: (
       <>
-        <circle cx="5" cy="5" r="2" />
-        <circle cx="12" cy="5" r="2" />
-        <circle cx="19" cy="5" r="2" />
-        <circle cx="5" cy="19" r="2" />
-        <circle cx="12" cy="19" r="2" />
-        <path d="M5 7v10M12 7v10M19 7v5H5" />
+        <circle cx="12" cy="7" r="4.5" />
+        <path d="M12 11.5V20.5M7.5 20.5h9" />
       </>
     ),
     gps: (
@@ -235,7 +231,7 @@ const vehicles = [
       "https://images.unsplash.com/photo-1685855112652-ddc47c27a4fc?auto=format&fit=crop&w=900&q=85",
     plans: [
       { id: "basic", name: "Basic", price: 70, features: [] as string[] },
-      { id: "flex", name: "Flex", price: 78, features: [] as string[], best: true },
+      { id: "flex", name: "Flex", price: 78, features: [] as string[], best: true, save: 10 },
     ],
   },
   {
@@ -336,6 +332,16 @@ const planDetails: Record<string, { bar: string; rows: [string, string][] }> = {
       ["Excess", "€0"],
       ["Mileage", "Unlimited"],
       ["Fuel", "Full to full"],
+      ["Cancellation", "Free until pick-up"],
+    ],
+  },
+  premium: {
+    bar: "No excess · extra driver included",
+    rows: [
+      ["Cover", "Full + tyres and glass"],
+      ["Excess", "€0"],
+      ["Mileage", "Unlimited"],
+      ["Fuel", "Full tank included"],
       ["Cancellation", "Free until pick-up"],
     ],
   },
@@ -1030,7 +1036,17 @@ export default function App() {
                       <Icon name="calendar" />
                       <span className="field-copy">
                         <strong>
-                          {shortDate(isStart ? startDate : endDate)}
+                          {(isStart ? startDate : endDate) ? (
+                            <>
+                              {/* Weekday is hidden on phones so the field keeps the standard padding */}
+                              <span className="date-wd">
+                                {new Date(`${isStart ? startDate : endDate}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short" })}{" "}
+                              </span>
+                              {new Date(`${isStart ? startDate : endDate}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                            </>
+                          ) : (
+                            "Add date"
+                          )}
                           {(isStart ? startDate : endDate) && <span className="date-time">{isStart ? pickupTime : returnTime}</span>}
                         </strong>
                       </span>
@@ -1237,6 +1253,17 @@ export default function App() {
                 ]}
               />
               <Dropdown
+                label="Car type"
+                value={filters.category}
+                onChange={(v) => setFilters({ ...filters, category: v })}
+                options={[
+                  { value: "All", label: "All cars" },
+                  { value: "Economy", label: "Economy" },
+                  { value: "Compact", label: "Compact" },
+                  { value: "SUV", label: "SUV" },
+                ]}
+              />
+              <Dropdown
                 label="Gearbox"
                 value={filters.transmission}
                 onChange={(v) => setFilters({ ...filters, transmission: v })}
@@ -1269,9 +1296,15 @@ export default function App() {
                     if (!(e.target as HTMLElement).closest(".rate")) setDetailId(v.id);
                   }}
                 >
+                  <header className="car-head">
+                    <h2>
+                      {v.name} <span className="car-similar">or similar</span>
+                    </h2>
+                    <span className="car-gear">{v.transmission}</span>
+                  </header>
                   <div className="car-stage">
                     <img
-                      src={`/cars/${v.id}.jpg`}
+                      src={`/cars-studio/${v.id}.jpg`}
                       alt={`${v.name}, side view`}
                       onError={(e) => e.currentTarget.parentElement?.classList.add("no-image")}
                     />
@@ -1279,57 +1312,43 @@ export default function App() {
                       <Icon name="car" size={40} />
                     </span>
                   </div>
-                  <header className="car-head">
-                    <h2>{v.name}</h2>
-                    <ul className="car-specs inline" aria-label="Car details">
-                      <li title={`${v.seats} seats`}>
-                        <Icon name="user" size={16} />
-                        <span aria-hidden="true">{v.seats}</span>
-                        <span className="sr-only">{v.seats} seats</span>
-                      </li>
-                      <li title={`${v.bags} ${v.bags === 1 ? "bag" : "bags"}`}>
-                        <Icon name="bag" size={16} />
-                        <span aria-hidden="true">{v.bags}</span>
-                        <span className="sr-only">{v.bags} {v.bags === 1 ? "bag" : "bags"}</span>
-                      </li>
-                      <li title={`${v.transmission} gearbox`}>
-                        <Icon name="gear" size={16} />
-                        {v.transmission === "Automatic" ? "Auto" : "Manual"}
-                      </li>
-                    </ul>
-                  </header>
-                  <div className={`rate-options ${v.plans.length === 1 ? "one" : ""}`}>
-                    {v.plans.map((p) => (
-                      <button
-                        type="button"
-                        key={p.id}
-                        className={`rate ${p.best ? "best" : ""} ${"save" in p && p.save ? "has-deal" : ""}`}
-                        onClick={() => choosePlan(v.id, p.id)}
-                        aria-label={`${p.name}: €${p.price} per day, €${p.price * days} total`}
-                      >
-                        <span className="rate-top">
-                          <span className="rate-name">{p.name}</span>
-                          {"save" in p && p.save ? (
-                            <span className="rate-badge" aria-label={`Save ${p.save}%`}>
-                              <Icon name="tag" size={12} />
-                              -{p.save}%
+                  <div className={`rate-options rows ${v.plans.length === 1 ? "one" : ""}`}>
+                    {[...v.plans].sort((x, y) => Number(!!y.best) - Number(!!x.best)).map((p) => {
+                      const save = "save" in p && p.save ? p.save : 0;
+                      const was = save ? Math.round((p.price * days) / (1 - save / 100)) : 0;
+                      const single = v.plans.length === 1;
+                      return (
+                        <button
+                          type="button"
+                          key={p.id}
+                          className={`rate ${p.best || single ? "best" : ""} ${save ? "has-deal" : ""}`}
+                          aria-haspopup="dialog"
+                          onClick={() => setDetailId(v.id)}
+                          aria-label={`${single ? "" : `${p.name}${p.best ? ", recommended" : ""}: `}€${p.price} per day, €${p.price * days} total${save ? `, save ${save}%` : ""}`}
+                        >
+                          <span className="rate-left">
+                            {single ? null : (
+                              <span className="rate-name">
+                                {p.name}
+                                {save ? <span className="rate-badge">-{save}%</span> : null}
+                              </span>
+                            )}
+                            <span className="rate-day">
+                              €{p.price}/day
+                              {single && save ? <span className="rate-badge">-{save}%</span> : null}
                             </span>
-                          ) : null}
                           </span>
-                        <span className="rate-price">
-                          <b>€{p.price}</b>
-                          <small>/day</small>
-                        </span>
-                        <span className="rate-was">
-                          {"save" in p && p.save ? (
-                            <>
-                              <s aria-label={`Was €${Math.round((p.price * days) / (1 - p.save / 100))}`}>€{Math.round((p.price * days) / (1 - p.save / 100))} total</s>{" "}
-                            </>
-                          ) : null}
-                          €{p.price * days} total
-                        </span>
-                      </button>
-                    ))}
+                          <span className="rate-sum">
+                            {save ? (
+                              <s>
+                                <span className="sr-only">was </span>€{was}
+                              </s>
+                            ) : null}
+                            <b>€{p.price * days}</b>
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </article>
               ))
@@ -1365,7 +1384,7 @@ export default function App() {
                     <div className="cm-body">
                       <div className="cm-car">
                         <h2 id="car-modal-title">
-                          {v.name} <span>or similar</span>
+                          {v.name} <span className="car-similar">or similar</span>
                         </h2>
                         <ul className="car-specs">
                           <li title={`${v.seats} seats`}>
@@ -1380,7 +1399,7 @@ export default function App() {
                         </ul>
                         <div className="car-stage cm-stage" key={v.id}>
                           <img
-                            src={`/cars/${v.id}.jpg`}
+                            src={`/cars-studio/${v.id}.jpg`}
                             alt={`${v.name}, side view`}
                             onError={(e) => e.currentTarget.parentElement?.classList.add("no-image")}
                           />
@@ -1390,12 +1409,17 @@ export default function App() {
                         </div>
                       </div>
                       <div className="cm-plans">
-                        {[...v.plans].reverse().map((p) => {
+                        {[...v.plans].sort((x, y) => Number(!!y.best) - Number(!!x.best)).map((p) => {
                           const d = planDetails[p.id];
+                          const save = "save" in p && p.save ? p.save : 0;
+                          const was = save ? Math.round((p.price * days) / (1 - save / 100)) : 0;
                           return (
                             <section className={`cm-plan ${p.best ? "best" : ""}`} key={p.id} aria-label={`${p.name} rate`}>
                               <div className="cm-bar">{d.bar}</div>
-                              <h3>{p.name}</h3>
+                              <h3>
+                                {p.name}
+                                {save ? <span className="cm-badge">-{save}%</span> : null}
+                              </h3>
                               <dl>
                                 {d.rows.map(([k, val]) => (
                                   <div key={k}>
@@ -1406,11 +1430,16 @@ export default function App() {
                               </dl>
                               <div className="cm-foot">
                                 <div>
-                                  <span className="cm-price">
-                                    <b>€{p.price}</b>
-                                    <small>/day</small>
+                                  <span className="cm-sum">
+                                    {save ? (
+                                      <s>
+                                        <span className="sr-only">was </span>€{was}
+                                      </s>
+                                    ) : null}
+                                    <b>€{p.price * days}</b>
+                                    <span className="sr-only"> total</span>
                                   </span>
-                                  <span className="cm-total">€{p.price * days} total</span>
+                                  <span className="cm-day">€{p.price}/day</span>
                                 </div>
                                 <button
                                   type="button"
@@ -1443,7 +1472,7 @@ export default function App() {
                             onClick={() => setDetailId(x.id)}
                           >
                             <img
-                              src={`/cars/${x.id}.jpg`}
+                              src={`/cars-studio/${x.id}.jpg`}
                               alt=""
                               onError={(e) => e.currentTarget.parentElement?.classList.add("no-image")}
                             />
@@ -2002,7 +2031,17 @@ export default function App() {
               </span>
               <span className="trip-item">
                 <Icon name="calendar" size={16} />
-                {shortDate(startDate)} – {shortDate(endDate)}
+                <span>
+                {[startDate, endDate].map((d, i) => (
+                  <span key={i}>
+                    {i > 0 && " – "}
+                    <span className="date-wd">
+                      {new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short" })}{" "}
+                    </span>
+                    {new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                  </span>
+                ))}
+                </span>
               </span>
               <button type="button" className="trip-change" onClick={() => setEditSearch(true)} aria-haspopup="dialog">
                 Change
