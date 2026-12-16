@@ -96,10 +96,6 @@
   .host-cards { grid-template-columns: 1fr; }
   .host-cards span { height: 96px; }
 }
-/* Narrow embed: keep "Thu 19 Mar · 10:00" on one line inside the smaller container */
-@media (max-width: 420px) {
-  .app-shell .search-bar .date-field.float { padding-left: 12px; padding-right: 12px; }
-}
 
 /* ---------- Date picker: overlay, never pushes content ---------- */
 .app-shell .search-wrap { position: relative; }
@@ -216,3 +212,251 @@
 .app-shell .flow-step-bar,
 .app-shell .flow-step.current .flow-step-bar,
 .app-shell .flow-step.done .flow-step-bar { background: var(--border); }
+
+/* ---------- Phone: search step ---------- */
+@media (max-width: 620px) {
+  /* "19 Mar · 10:00" without the weekday, same padding as every other input */
+  .app-shell .date-wd { display: none; }
+
+  /* Even 16px rhythm: toggle, divider, checkbox, promo — no reserved empty space */
+  .app-shell .search-extras { min-height: 0; margin-top: 16px; padding-top: 16px; gap: 16px; }
+  .app-shell .age-note,
+  .app-shell .age-note:empty { display: none; min-height: 0; }
+  .app-shell .age-note.show { display: block; margin-top: 8px; }
+  .app-shell .search-step .search-actions { margin-top: 24px; }
+}
+@media (max-width: 620px) {
+  .app-shell .search-bar .date-field.float { padding-left: 20px; padding-right: 20px; }
+  /* The link keeps its 44px tap area; pull it up so the visible gap is 16px */
+  .app-shell .search-extras .promo-area { margin: 0; }
+  .app-shell .search-extras .promo-area:has(> .text-button) { margin: -12px 0; }
+}
+@media (max-width: 620px) {
+  /* No divider above the search button; keep a 24px gap to the content above */
+  .app-shell .search-step .search-actions { border-top: 0; margin-top: 11px; }
+}
+@media (max-width: 620px) {
+  /* Search step: the button sits in the flow — no sticky layer, no seams, no content cut behind it */
+  .app-shell .search-step .search-actions {
+    position: static;
+    margin: 24px 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+}
+
+/* ---------- Header v3: no step names, progress is a slim line on the bottom edge (phone only) ---------- */
+@media (max-width: 620px) {
+  .app-shell > .flow-bar { position: relative; }
+  .app-shell .flow-inner > nav {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 3px;
+    display: block;
+    align-self: auto;
+  }
+  .app-shell .flow-steps { width: 100%; height: 3px; gap: 4px; }
+  .app-shell .flow-steps li { flex: 1; display: block; }
+  .app-shell .flow-steps li .flow-step,
+  .app-shell .flow-step { width: 100%; min-width: 0; height: 3px; padding: 0; }
+  .app-shell .flow-step-bar { inset: 0; bottom: 0; height: 3px; }
+  /* Step name stays for screen readers only */
+  .app-shell .flow-step-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .app-shell .flow-step.done { cursor: pointer; }
+
+  .app-shell .flow-inner { flex-direction: row; align-items: center; gap: 12px; padding: 12px 16px 14px; }
+  .app-shell .flow-steps li { flex: 1; }
+  .app-shell .flow-inner > nav { left: 16px; right: 16px; }
+}
+
+@media (max-width: 620px) {
+  /* Two short lines, no icons, no weekdays */
+  .app-shell .trip-summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; flex: 1; }
+  .app-shell .trip-item { grid-column: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .app-shell .trip-item svg { display: none; }
+  .app-shell .trip-item:first-of-type { font-size: 15px; line-height: 20px; font-weight: 500; }
+  .app-shell .trip-item + .trip-item { font-size: 14px; line-height: 20px; font-weight: 400; color: var(--muted); }
+  .app-shell .trip-change { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+}
+
+/* ---------- Car step: category pills always fit their container ---------- */
+@media (max-width: 620px) {
+  .app-shell .chip-group { display: flex; width: 100%; overflow: visible; }
+  .app-shell .chip { flex: 1 1 0; min-width: 0; padding-left: 6px; padding-right: 6px; text-align: center; }
+}
+/* Car step (phone): Sort on its own line, Car type full width, then Gearbox + Seats side by side */
+@media (max-width: 760px) {
+  .app-shell .toolbar-selects .dd:nth-child(2) { flex-basis: 100%; }
+}
+/* Car step (phone): count and sort share the first line, filters below */
+@media (max-width: 760px) {
+  .app-shell .car-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px 8px;
+    align-items: center;
+  }
+  .app-shell .car-toolbar .toolbar-left,
+  .app-shell .car-toolbar .toolbar-selects { display: contents; }
+  .app-shell .car-toolbar .car-count { grid-row: 1; grid-column: 1; order: 0; margin: 0; }
+  .app-shell .toolbar-selects .dd-text { grid-row: 1; grid-column: 2; justify-self: end; margin: 0; }
+  .app-shell .toolbar-selects .dd-text .dd-panel { left: auto; right: 0; }
+  .app-shell .toolbar-selects .dd:nth-child(2) { grid-column: 1 / -1; }
+}
+/* Car step (phone): filters first, then the count + sort line right above the cars */
+@media (max-width: 760px) {
+  .app-shell .toolbar-selects .dd:nth-child(2) { grid-row: 1; }
+  .app-shell .toolbar-selects .dd:nth-child(3),
+  .app-shell .toolbar-selects .dd:nth-child(4) { grid-row: 2; }
+  .app-shell .car-toolbar .car-count { grid-row: 3; }
+  .app-shell .toolbar-selects .dd-text { grid-row: 3; }
+}
+/* Car step (phone): sort shows icon + value only; "Sort by" stays for screen readers */
+@media (max-width: 760px) {
+  .app-shell .toolbar-selects .dd-prefix {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+}
+/* Car step (phone): sort trigger gets real side padding so its pill (hover/open) isn't cramped */
+@media (max-width: 760px) {
+  .app-shell .toolbar-selects .dd-text .dd-trigger { padding: 0 12px 0 14px; gap: 8px; }
+  .app-shell .toolbar-selects .dd-text { margin-right: 0; }
+}
+/* Car step (phone): even rhythm — 24 under title, 8 between filters, 16 around the count/sort line */
+@media (max-width: 760px) {
+  .app-shell .car-step .section-title { margin-bottom: 24px; }
+  .app-shell .car-toolbar { row-gap: 8px; margin-bottom: 8px; }
+  .app-shell .toolbar-selects .dd-text .dd-trigger { height: 36px; }
+}
+/* Car card price tiles (phone): calmer radius, tight rhythm, totals on one line */
+@media (max-width: 620px) {
+  .app-shell .rate { padding: 12px 14px; border-radius: 14px; gap: 0; }
+  .app-shell .rate-top { margin-bottom: 4px; min-height: 24px; }
+  .app-shell .rate-name { font-size: 14px; line-height: 20px; }
+  .app-shell .rate-price { line-height: 26px; }
+  .app-shell .rate-price b,
+  .app-shell .rate-price small { font-size: 20px; line-height: 26px; }
+  .app-shell .rate-was { margin-top: 2px; font-size: 13px; line-height: 18px; white-space: nowrap; }
+  .app-shell .rate-badge { height: 24px; padding: 0 8px; font-size: 12px; }
+}
+@media (max-width: 620px) {
+  .app-shell .rate-top { margin-bottom: 2px; }
+  .app-shell .rate-price { margin-top: 0; }
+}
+
+/* ---------- Car card (Page L, all sizes): name + gearbox, studio photo, stacked plan rows ----------
+   The wall is a tint of the widget's primary colour (--accent), so it follows the host's theme. */
+.app-shell .car-card {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 18px 16px 16px; border: 0; border-radius: 24px; overflow: hidden;
+  background: radial-gradient(130% 100% at 50% 70%, #fff 0%, color-mix(in srgb, var(--accent) 5%, #fff) 45%, color-mix(in srgb, var(--accent) 14%, #fff) 100%);
+  box-shadow: none;
+}
+.app-shell .car-card:hover { border: 0; box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 10%, transparent); }
+.app-shell .car-card .car-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin: 0; padding: 0 4px; }
+.app-shell .car-card .car-head h2 {
+  min-width: 0; margin: 0; overflow: visible; white-space: normal; text-overflow: clip;
+  font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; color: var(--text);
+}
+.app-shell .car-card .car-head h2 .car-similar { display: block; margin-top: 2px; font-size: 14px; line-height: 20px; font-weight: 400; letter-spacing: 0; color: var(--muted); white-space: nowrap; }
+.app-shell .car-card .car-gear {
+  flex-shrink: 0; margin-top: 3px; padding: 2px 10px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7); font-size: 13px; line-height: 18px; color: var(--muted);
+}
+.app-shell .car-card .car-stage {
+  display: block; height: 150px; aspect-ratio: auto; margin: 0; padding: 0;
+  border: 0; border-radius: 0; background: transparent; overflow: visible;
+}
+.app-shell .car-card .car-stage img {
+  display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 0;
+  mix-blend-mode: multiply; filter: brightness(1.04); clip-path: inset(2px);
+}
+
+/* Plan rows: recommended plan first on white with a primary-tinted shadow, the rest on a primary tint */
+.app-shell .car-card .rate-options.rows { display: flex; flex-direction: column; gap: 8px; margin: auto 0 0; padding: 4px 0 0; border: 0; }
+.app-shell .car-card .rate-options.rows .rate {
+  display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px;
+  min-width: 0; min-height: 44px; margin: 0; padding: 10px 24px;
+  border: 0; border-radius: 999px; text-align: left;
+  background: color-mix(in srgb, var(--accent) 9%, #fff); box-shadow: none;
+}
+.app-shell .car-card .rate-options.rows .rate.best {
+  padding: 10px 24px; border: 0; background: #fff;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 8%, transparent), 0 6px 18px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.app-shell .car-card .rate-options.rows.one .rate { padding-top: 14px; padding-bottom: 14px; }
+.app-shell .car-card .rate .rate-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.app-shell .car-card .rate .rate-name,
+.app-shell .car-card .rate.best .rate-name { display: flex; align-items: center; gap: 6px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--text); }
+.app-shell .car-card .rate .rate-day { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 18px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.app-shell .car-card .rate-options.one .rate .rate-day { font-size: 15px; line-height: 20px; }
+.app-shell .car-card .rate .rate-badge {
+  display: inline-flex; align-items: center; height: auto; padding: 1px 7px; border-radius: 999px;
+  background: #E7F6EE; color: #14734F; font-size: 12px; line-height: 16px; font-weight: 600;
+}
+.app-shell .car-card .rate .rate-sum { flex-shrink: 0; display: flex; align-items: center; gap: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.app-shell .car-card .rate .rate-sum s { font-size: 15px; line-height: 20px; color: #B42318; }
+.app-shell .car-card .rate .rate-sum b { font-size: 24px; line-height: 28px; font-weight: 500; color: var(--text); }
+
+/* Car type: chips on desktop/tablet, dropdown only in the narrow toolbar (≤760px) */
+@media (min-width: 761px) {
+  .app-shell .toolbar-selects .dd:nth-child(2) { display: none; }
+}
+@media (max-width: 760px) {
+  .app-shell .car-toolbar .chip-group { display: none; }
+}
+
+
+/* ---------- Plan details modal: same language as the car cards (Page L) ---------- */
+.app-shell .car-modal .cm-car h2 { padding-right: 56px; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.01em; }
+.app-shell .car-modal .cm-car h2 .car-similar { display: inline; margin-left: 4px; white-space: nowrap; font-size: 18px; line-height: 20px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+.app-shell .car-modal .cm-car .car-specs li {
+  padding: 3px 10px 3px 8px; border: 0; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 7%, #fff); font-size: 13px; line-height: 18px; color: var(--muted);
+}
+.app-shell .car-modal .cm-car .car-specs li svg { width: 14px; height: 14px; }
+.app-shell .car-modal .cm-stage {
+  border-radius: 24px; overflow: hidden;
+  background: radial-gradient(130% 100% at 50% 70%, #fff 0%, color-mix(in srgb, var(--accent) 5%, #fff) 45%, color-mix(in srgb, var(--accent) 14%, #fff) 100%);
+}
+.app-shell .car-modal .cm-stage img { width: 100%; height: 100%; object-fit: contain; padding: 24px; box-sizing: border-box; mix-blend-mode: multiply; filter: brightness(1.04); clip-path: inset(26px); }
+
+.app-shell .car-modal .cm-plan {
+  border: 0; border-radius: 24px; overflow: hidden;
+  background: color-mix(in srgb, var(--accent) 5%, #fff); box-shadow: none;
+}
+.app-shell .car-modal .cm-plan.best {
+  border: 0; background: #fff;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 8%, transparent), 0 6px 18px color-mix(in srgb, var(--accent) 10%, transparent), 0 0 0 1px color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.app-shell .car-modal .cm-plan:not(.best):hover { border: 0; }
+.app-shell .car-modal .cm-plan.best:hover { box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 10%, transparent), 0 10px 26px color-mix(in srgb, var(--accent) 14%, transparent), 0 0 0 1px color-mix(in srgb, var(--accent) 6%, transparent); }
+.app-shell .car-modal .cm-bar,
+.app-shell .car-modal .cm-plan.best .cm-bar { padding: 18px 20px 0; background: transparent; font-size: 13px; line-height: 18px; font-weight: 400; color: var(--muted); }
+.app-shell .car-modal .cm-plan h3 { display: flex; align-items: center; gap: 8px; margin: 2px 20px 6px; font-size: 20px; line-height: 26px; font-weight: 600; }
+.app-shell .car-modal .cm-badge { padding: 1px 7px; border-radius: 999px; background: #E7F6EE; color: #14734F; font-size: 12px; line-height: 16px; font-weight: 600; }
+.app-shell .car-modal .cm-plan dl { margin: 0 20px; }
+.app-shell .car-modal .cm-plan dl div { border-bottom-color: color-mix(in srgb, var(--accent) 10%, #fff); }
+.app-shell .car-modal .cm-plan:not(.best) dl div { border-bottom-color: color-mix(in srgb, var(--accent) 12%, #fff); }
+.app-shell .car-modal .cm-foot { padding: 16px 20px 20px; align-items: center; }
+.app-shell .car-modal .cm-sum { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.app-shell .car-modal .cm-sum b { font-size: 24px; line-height: 28px; font-weight: 500; color: var(--text); }
+.app-shell .car-modal .cm-sum s { font-size: 15px; line-height: 20px; color: #B42318; }
+.app-shell .car-modal .cm-day { font-size: 13px; line-height: 18px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.app-shell .car-modal .cm-plan:not(.best) .cm-foot .secondary { border: 0; background: #fff; color: var(--accent); }
+.app-shell .car-modal .cm-plan:not(.best) .cm-foot .secondary:hover { background: color-mix(in srgb, var(--accent) 4%, #fff); }
+
+.app-shell .car-modal .cm-thumb { border: 0; border-radius: 16px; background: color-mix(in srgb, var(--accent) 7%, #fff); }
+.app-shell .car-modal .cm-thumb img { object-fit: contain; padding: 4px 6px; box-sizing: border-box; mix-blend-mode: multiply; clip-path: inset(6px); }
+.app-shell .car-modal .cm-thumb.on { box-shadow: inset 0 0 0 2px var(--accent); }
+.app-shell .car-modal .cm-thumb:hover:not(.on) { background: color-mix(in srgb, var(--accent) 12%, #fff); }
